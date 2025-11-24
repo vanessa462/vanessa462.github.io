@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludoteca Infantil</title>
+  
+
+<style>
+/* ==================== FONDO ANIMADO INFANTIL ==================== */
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(120deg, #ffe4f0, #e7f3ff, #fff0d9);
+  background-size: 400% 400%;
+  animation: fondoMover 15s ease infinite;
+  overflow-x: hidden;
+}
+
+@keyframes fondoMover {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ==================== BURBUJAS ==================== */
+.burbujas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.burbuja {
+  position: absolute;
+  bottom: -120px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  animation: subir 8s linear infinite;
+}
+
+@keyframes subir {
+  0% { transform: translateY(0) scale(0.8); opacity: 1; }
+  100% { transform: translateY(-1300px) scale(1.4); opacity: 0; }
+}
+
+/* ==================== SCROLL REVEAL ==================== */
+section, .juego, .galeria img {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: all 1s ease;
+}
+
+.visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* ==================== FLOTAR EN GALERÍA ==================== */
+.flotante {
+  animation: flotar 4s ease-in-out infinite;
+}
+
+@keyframes flotar {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+  100% { transform: translateY(0); }
+}
+
+/* ==================== ESTILOS NORMALES DE TU PÁGINA ==================== */
+
+header {
+  background: #4a78ff;
+  color: white;
+  padding: 20px;
+  text-align: center;
+  position: relative;
+  z-index: 10;
+}
+
+nav {
+  background: #2f4cb3;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 10px 0;
+  position: relative;
+  z-index: 10;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+section {
+  padding: 30px;
+  max-width: 900px;
+  margin: auto;
+  background: white;
+  border-radius: 10px;
+  margin-top: 25px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  position: relative;
+  z-index: 5;
+}
+
+.juego img{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+    width: 180px;
+  margin: 10px;
+  border-radius: 10px;
+  border: 4px solid #a3cef1;
+    background: #e8ecff;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: left;
+  box-shadow: 0 0 5px rgba(0,0,0,0.1);
+}
+
+//.juego {
+  //background: #e8ecff;
+  //padding: 10px;
+  //border-radius: 10px;
+  //text-align: left;
+  //box-shadow: 0 0 5px rgba(0,0,0,0.1);
+//}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  background: #2f4cb3;
+  color: white;
+  margin-top: 30px;
+  position: relative;
+  z-index: 10;
+}
+
+.galeria img {
+  width: 200px;
+  margin: 10px;
+  border-radius: 10px;
+  border: 4px solid #a3cef1;
+  
+}
+
+.actividad img {
+  width: 200px;
+  margin: 10px;
+  border-radius: 10px;
+  border: 4px solid #a3cef1;
+  
+}
+
+
+
+/* ==================== TOOLTIP ORIGINAL ==================== */
+.toast {
+  animation: shake 0.4s ease-in-out;
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+.has-tooltip { position: relative; }
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: .35rem .6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background:#222; color:#fff;
+  opacity:0; pointer-events:none;
+  transition: opacity .12s ease, transform .12s ease;
+}
+.has-tooltip:hover .tooltip,
+.has-tooltip:focus-within .tooltip { opacity:1; pointer-events:auto; transform: translateX(-50%) translateY(-4px); }
+
+</style>
+</head>
+
+<body>
+
+<!-- ============== BURBUJAS GENERADAS AUTOMÁTICAMENTE ============== -->
+<div class="burbujas"></div>
+<script>
+  const contenedor = document.querySelector(".burbujas");
+  for (let i = 0; i < 25; i++) {
+    let b = document.createElement("span");
+    b.className = "burbuja";
+    let size = Math.random() * 60 + 20;
+    b.style.width = size + "px";
+    b.style.height = size + "px";
+    b.style.left = Math.random() * 100 + "%";
+    b.style.animationDuration = (Math.random() * 6 + 5) + "s";
+    b.style.opacity = Math.random();
+    contenedor.appendChild(b);
+  }
+</script>
+
+<header>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <img src="logo kinder.jpeg" alt="Logo Ludoteca" style="float:left; width:180px; border-radius:40px;">
+  <h1>Ludoteca Infantil "Rinconcito Feliz"</h1>
+  <p>Un espacio para estimular la creatividad, aprendizaje y diversión</p>
+</header>
+
+<nav>
+  <a href="#nosotros">Nosotros</a>
+  <a href="#juegos">Juegos Didácticos</a>
+  <a href="#talleres">Talleres</a>
+  <a href="#actividad">Actividades</a>
+  <a href="#reglas">Reglas</a>
+  <a href="#galeria">Galeria</a>
+  <a href="#horarios">Horarios</a>
+  <a href="#contacto">Contacto</a>
+</nav>
+
+<!-- ==================== CONTENIDO ==================== -->
+
+<section id="nosotros">
+  <h2>¿Qué es una Ludoteca?</h2>
+  <p>Una ludoteca es un espacio diseñado para fomentar el aprendizaje a través del juego...</p>
+</section>
+
+<section id="juegos" class="juego">
+ <table border="0" > <h2>Juegos Didácticos</h2>
+ <tr>
+  <div class="juegos">
+    <th><div class="juego"><h3><img src="memorama.JPG" class="flotante"><a href=memorama.html>Memorama</a></h3></div></th>
+   <th> <div class="juego"><h3><img src="rompecabeza.JPG" class="flotante"><a href=rompecabezas.html>Rompecabezas</a></h3></div></th>
+    <th><div class="juego"><h3><img src="figuras.JPG" class="flotante"><a href=figuras.html>Figuras y Colores</a></h3></div></th>
+    <th><div class="juego"><h3><img src="alfabeto.JPG" class="flotante"><a href=abecedario.html>Abecedario Interactivo</a></h3></div></th>
+  </div>
+  </tr>
+  </table>
+</section>
+
+<section id="talleres">
+  <h2><a href=talleres.html>Talleres</a></h2>
+  <ol>
+    <li>Pintura.</li>
+    <li>Modelado con plastilina y arcilla.</li>
+    <li>Teatro.</li>
+    <li>Juegos de ritmo y canto.</li>
+  </ol>
+</section>
+
+<section id="actividad" class="actividad">
+  <h2><a href=actividad.html>Actividades</a></h2>
+  <img src="actividad.JPG" >
+</section>
+
+<section id="reglas">
+  <h2>Reglas de Uso</h2>
+  <ol>
+    <li>Cuidar materiales.</li>
+    <li>Compartir y esperar turnos.</li>
+    <li>Guardar juegos al terminar.</li>
+    <li>Hablar en voz baja.</li>
+  </ol>
+</section>
+
+<section id="galeria" class="galeria">
+  <h2>Galería</h2>
+  <img src="Fiesta.JPG" class="flotante">
+  <img src="Talleres.JPG">
+  <img src="Lectura.JPG">
+</section>
+
+<section id="horarios">
+  <h2>Horarios</h2>
+  <p><strong>Lunes a Viernes:</strong> 9:00 am - 12:00 pm y 2:00 pm - 6:00 pm</p>
+</section>
+
+<section id="contacto">
+  <h2>Contacto</h2>
+  <p>Teléfono: 6561715475</p>
+  <p>Email: jardinmariacristina@gmail.com</p>
+  <p>Dirección: Puerta del Sol #3250 dentro del Jardín de Niños María Cristina Zúñiga</p>
+  <p>WhatsApp: <a href="https://wa.me/6561715475" target="_blank">Enviar mensaje</a></p>
+</section>
+
+<footer>
+  <p>© 2025 Ludoteca Infantil. Todos los derechos reservados.</p>
+</footer>
+
+
+<!-- ==================== SCRIPT: SCROLL REVEAL ==================== -->
+<script>
+  function mostrarScroll() {
+    document.querySelectorAll("section, .juego, .galeria img")
+      .forEach(el => {
+        const top = el.getBoundingClientRect().top;
+        if (top < window.innerHeight - 100) {
+          el.classList.add("visible");
+        }
+      });
+  }
+  window.addEventListener("scroll", mostrarScroll);
+  mostrarScroll();
+</script>
+
+</body>
+</html>

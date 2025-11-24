@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Memorama - Ludoteca</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card-bg:#ffffff;
+      --accent:#2563eb;
+      --card-size:110px;
+      --gap:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);color:#0f172a}
+    .wrap{max-width:980px;margin:24px auto;padding:18px}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    header h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center}
+    .chip{background:#fff;padding:8px 12px;border-radius:10px;box-shadow:0 1px 4px rgba(2,6,23,0.06);font-size:14px}
+    button.primary{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(2,6,23,0.06);padding:8px 12px;border-radius:10px;cursor:pointer}
+
+    /* game grid */
+    .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--card-size),1fr));gap:var(--gap);margin-top:18px}
+    .card{width:100%;aspect-ratio:1/1;perspective:1000px}
+    .card__inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+    .card.is-flipped .card__inner{transform:rotateY(180deg)}
+    .card__face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:12px;backface-visibility:hidden;box-shadow:0 4px 14px rgba(2,6,23,0.06)}
+    .card__face--front{background:var(--card-bg);font-size:36px}
+    .card__face--back{background:linear-gradient(180deg,#e6eefc, #fff);transform:rotateY(180deg);display:flex;align-items:center;justify-content:center}
+    .card__back-mark{font-size:26px;color:var(--accent);}
+
+    .footer{margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+    .message{padding:12px;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(2,6,23,0.05)}
+
+    /* responsive tweaks */
+    @media (max-width:520px){:root{--card-size:84px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Memorama — Juego de parejas</h1>
+      <div class="controls">
+        <div class="chip">Movimientos: <span id="moves">0</span></div>
+        <div class="chip">Tiempo: <span id="timer">00:00</span></div>
+        <div class="chip">Parejas restantes: <span id="left">8</span></div>
+        <button id="restart" class="primary">Reiniciar</button>
+      </div>
+    </header>
+
+    <section id="game" aria-label="Tablero de juego">
+      <div id="board" class="board" role="grid"></div>
+    </section>
+
+    <div class="footer">
+      <div class="message" id="status">Haz clic en dos cartas para encontrar parejas.</div>
+      <div>
+        <button id="size4" class="ghost">4x4 (8 parejas)</button>
+        <button id="size6" class="ghost">6x4 (12 parejas)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuración: emojis usados como caras de cartas (sin dependencias externas)
+    const EMOJIS = [
+      '🐶','🐱','🦊','🐼','🐵','🦁','🐷','🐸',
+      '🌞','⭐','🍎','🍌','⚽','🚗','🎈','🎵',
+      '🧩','🌈','🍓','🍇','🦋','🪁','🎲','📚'
+    ];
+
+    const boardEl = document.getElementById('board');
+    const movesEl = document.getElementById('moves');
+    const timerEl = document.getElementById('timer');
+    const leftEl = document.getElementById('left');
+    const statusEl = document.getElementById('status');
+
+    let gridCols = 4; // default columns to form 4x4
+    let pairsCount = 8; // 8 pairs default
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let moves = 0;
+    let matched = 0;
+    let timerInterval = null;
+    let seconds = 0;
+
+    function formatTime(s){
+      const mm = String(Math.floor(s/60)).padStart(2,'0');
+      const ss = String(s%60).padStart(2,'0');
+      return `${mm}:${ss}`;
+    }
+
+    function startTimer(){
+      clearInterval(timerInterval);
+      seconds = 0;
+      timerEl.textContent = formatTime(seconds);
+      timerInterval = setInterval(()=>{
+        seconds++;
+        timerEl.textContent = formatTime(seconds);
+      },1000);
+    }
+
+    function stopTimer(){
+      clearInterval(timerInterval);
+    }
+
+    function shuffle(array){
+      for(let i = array.length -1; i>0; i--){
+        const j = Math.floor(Math.random() * (i+1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function buildBoard(pairs){
+      // prepare deck: choose N emojis, duplicate and shuffle
+      const chosen = shuffle(EMOJIS.slice()).slice(0,pairs);
+      const deck = shuffle([...chosen, ...chosen]);
+      boardEl.innerHTML = '';
+
+      // set grid template columns based on pairs: try to keep near-square
+      const cols = gridCols;
+      boardEl.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+
+      deck.forEach((symbol, idx) =>{
+        const card = document.createElement('button');
+        card.className = 'card';
+        card.type = 'button';
+        card.setAttribute('aria-label', 'Carta volteable');
+        card.setAttribute('data-symbol', symbol);
+        card.innerHTML = `
+          <div class="card__inner">
+            <div class="card__face card__face--front"></div>
+            <div class="card__face card__face--back"><span class="card__back-mark">?</span></div>
+          </div>`;
+
+        // place emoji into front face
+        card.querySelector('.card__face--front').textContent = symbol;
+
+        card.addEventListener('click', ()=> onCardClick(card));
+        boardEl.appendChild(card);
+      });
+
+      // reset counters
+      moves = 0; movesEl.textContent = moves;
+      matched = 0; leftEl.textContent = pairs;
+      statusEl.textContent = 'Encuentra todas las parejas.';
+      startTimer();
+    }
+
+    function onCardClick(card){
+      if(lockBoard) return;
+      if(card === firstCard) return; // same card
+      // flip
+      card.classList.add('is-flipped');
+
+      if(!firstCard){
+        firstCard = card;
+        return;
+      }
+
+      secondCard = card;
+      lockBoard = true;
+      moves += 1; movesEl.textContent = moves;
+
+      const a = firstCard.dataset.symbol;
+      const b = secondCard.dataset.symbol;
+
+      if(a === b){
+        // match
+        firstCard.disabled = true;
+        secondCard.disabled = true;
+        matched += 1;
+        leftEl.textContent = (pairsCount - matched);
+        statusEl.textContent = `¡Buena! Encontraste ${matched} de ${pairsCount} parejas.`;
+        resetSelection();
+        if(matched === pairsCount){
+          stopTimer();
+          statusEl.textContent = `¡Felicidades! Completaste el juego en ${moves} movimientos y ${formatTime(seconds)}.`;
+          // small celebration
+          setTimeout(()=>{alert(`¡Felicidades! Completaste el memorama en ${moves} movimientos (${formatTime(seconds)})`);},200);
+        }
+      } else {
+        // not a match, flip back after delay
+        statusEl.textContent = 'No coincide. Intenta de nuevo.';
+        setTimeout(()=>{
+          firstCard.classList.remove('is-flipped');
+          secondCard.classList.remove('is-flipped');
+          resetSelection();
+        },700);
+      }
+    }
+
+    function resetSelection(){
+      [firstCard, secondCard] = [null, null];
+      lockBoard = false;
+    }
+
+    // Controls
+    document.getElementById('restart').addEventListener('click', ()=>{
+      stopTimer();
+      buildBoard(pairsCount);
+    });
+
+    document.getElementById('size4').addEventListener('click', ()=>{
+      gridCols = 4; pairsCount = 8;
+      buildBoard(pairsCount);
+    });
+    document.getElementById('size6').addEventListener('click', ()=>{
+      gridCols = 6; pairsCount = 12;
+      buildBoard(pairsCount);
+    });
+
+    // Init
+    buildBoard(pairsCount);
+
+    // Accessibility: allow keyboard flipping (Enter or Space)
+    boardEl.addEventListener('keydown', (e)=>{
+      if(e.target && e.target.classList.contains('card') && (e.key === 'Enter' || e.key === ' ')){
+        e.preventDefault(); e.target.click();
+      }
+    });
+  </script>
+</body>
+</html>

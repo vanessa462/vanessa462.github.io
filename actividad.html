@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Actividades Navideñas - Calendario</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f7ff;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #d62839;
+      color: white;
+      text-align: center;
+      padding: 25px;
+      font-size: 30px;
+      font-weight: bold;
+    }
+    .contenedor {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+    .actividad {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .actividad h2 {
+      margin-top: 0;
+      color: #d62839;
+      font-size: 24px;
+    }
+    .fecha {
+      font-weight: bold;
+      color: #2b2d42;
+      margin-bottom: 10px;
+    }
+    footer {
+      background: #d62839;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      margin-top: 30px;
+    }
+  
+    /* ❄️ Efecto de nieve cayendo */
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: white;
+      font-size: 1em;
+      pointer-events: none;
+      user-select: none;
+      z-index: 9999;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(110vh);
+        opacity: 0.8;
+      }
+    }
+
+    /* ✨ Animación al hacer scroll */
+    .actividad {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s ease;
+    }
+    .actividad.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    Calendario de Actividades Navideñas
+  </header>
+
+  <div class="contenedor">
+
+    <div class="actividad calendario-item">
+      <h2>🎶 Villancicos</h2>
+      <p class="fecha">📅 18 de diciembre</p>
+      <p>Los niños participarán en un evento musical donde interpretarán villancicos tradicionales para celebrar el espíritu navideño.</p>
+    </div>
+
+    <div class="actividad calendario-item">
+      <h2>🎉 Posada Navideña</h2>
+      <p class="fecha">📅 19 de diciembre</p>
+      <p>Se llevará a cabo una posada con actividades, piñatas, dinámicas festivas y convivencia familiar para disfrutar la temporada.</p>
+    </div>
+
+    <div class="actividad calendario-item">
+      <h2>🎄 Inicio de Vacaciones Decembrinas</h2>
+      <p class="fecha">📅 19 de diciembre</p>
+      <p>Al finalizar la posada, comenzará oficialmente el periodo de vacaciones decembrinas para todos los alumnos.</p>
+    </div>
+
+  </div>
+
+  <footer>
+    © 2025 Actividades Navideñas - Todos los derechos reservados
+  </footer>
+  <script>
+    /* ❄️ Crear nieve cayendo */
+    function crearNieve() {
+      const snow = document.createElement('div');
+      snow.classList.add('snowflake');
+      snow.textContent = '❄';
+      snow.style.left = Math.random() * 100 + 'vw';
+      snow.style.fontSize = (Math.random() * 10 + 10) + 'px';
+      snow.style.animationDuration = (Math.random() * 5 + 5) + 's';
+      document.body.appendChild(snow);
+      setTimeout(() => snow.remove(), 10000);
+    }
+    setInterval(crearNieve, 200);
+
+    /* ✨ Animación al hacer scroll */
+    const elementos = document.querySelectorAll('.actividad');
+    const observer = new IntersectionObserver((entradas) => {
+      entradas.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.2 });
+
+    elementos.forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>

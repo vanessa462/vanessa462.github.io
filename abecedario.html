@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Abecedario interactivo con sonido</title>
+  <style>
+    :root{--bg:#f7fbff;--card:#fff;--accent:#4f46e5;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Arial;margin:0;background:linear-gradient(180deg,var(--bg),#eef2ff);color:#111}
+    header{padding:24px;text-align:center}
+    h1{margin:0;font-size:1.6rem}
+    p.lead{margin:6px 0 0;color:var(--muted)}
+    .controls{display:flex;gap:12px;justify-content:center;padding:12px}
+    .btn{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .btn.secondary{background:#fff;color:var(--accent);border:2px solid rgba(79,70,229,.12)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:12px;padding:16px;max-width:1000px;margin:0 auto}
+    .card{background:var(--card);padding:14px;border-radius:14px;box-shadow:0 6px 18px rgba(15,23,42,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
+    .card:active{transform:translateY(2px)}
+    .letter{font-size:1.6rem;font-weight:800;color:var(--accent)}
+    .word{font-size:.95rem;color:var(--muted)}
+    .pulse{animation:pulse .9s ease}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+    footer{padding:18px;text-align:center;color:var(--muted)}
+    .settings{display:flex;gap:8px;align-items:center}
+    label{font-size:.9rem;color:var(--muted)}
+    input[type=range]{width:120px}
+    .hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+    @media (max-width:500px){.letter{font-size:1.2rem}}  
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Abecedario interactivo</h1>
+    <p class="lead">Haz clic en una letra o presiona la tecla correspondiente — se hablará la letra y una palabra ejemplo.</p>
+  </header>
+
+  <div class="controls">
+    <button id="toggleAuto" class="btn">Modo: Manual</button>
+    <button id="speakAll" class="btn secondary">Reproducir todo</button>
+    <div class="settings">
+      <label for="rate">Velocidad</label>
+      <input id="rate" type="range" min="0.6" max="1.6" step="0.1" value="1" />
+      <label for="volume">Vol</label>
+      <input id="volume" type="range" min="0" max="1" step="0.1" value="1" />
+    </div>
+  </div>
+
+  <main>
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <footer>
+    <div class="hint">Consejo: activa el micrófono no es necesario — usamos la voz sintetizada del navegador (SpeechSynthesis).</div>
+  </footer>
+
+  <script>
+    // Datos: letra y palabra ejemplo
+    const letters = [
+      {l:'A', w:'Árbol'}, {l:'B', w:'Barco'}, {l:'C', w:'Casa'}, {l:'D', w:'Dado'},
+      {l:'E', w:'Elefante'}, {l:'F', w:'Flor'}, {l:'G', w:'Gato'}, {l:'H', w:'Helado'},
+      {l:'I', w:'Isla'}, {l:'J', w:'Juguete'}, {l:'K', w:'Kilo'}, {l:'L', w:'Luna'},
+      {l:'M', w:'Manzana'}, {l:'N', w:'Nube'}, {l:'Ñ', w:'Ñu'}, {l:'O', w:'Oso'},
+      {l:'P', w:'Pez'}, {l:'Q', w:'Queso'}, {l:'R', w:'Rosa'}, {l:'S', w:'Sol'},
+      {l:'T', w:'Tren'}, {l:'U', w:'Uva'}, {l:'V', w:'Vaca'}, {l:'W', w:'Wifi'},
+      {l:'X', w:'Xilófono'}, {l:'Y', w:'Yate'}, {l:'Z', w:'Zapato'}
+    ];
+
+    const grid = document.getElementById('grid');
+    const rateInput = document.getElementById('rate');
+    const volumeInput = document.getElementById('volume');
+    const toggleAuto = document.getElementById('toggleAuto');
+    const speakAllBtn = document.getElementById('speakAll');
+
+    let autoMode = false;
+
+    // Construye tarjetas
+    letters.forEach(item => {
+      const el = document.createElement('button');
+      el.className = 'card';
+      el.innerHTML = `<div class="letter">${item.l}</div><div class="word">${item.w}</div>`;
+      el.setAttribute('data-letter', item.l);
+      el.setAttribute('data-word', item.w);
+      el.addEventListener('click', () => speakLetter(item.l, item.w, el));
+      grid.appendChild(el);
+    });
+
+    // Speak using Web Speech API
+    function speakLetter(letter, word, element){
+      if(!('speechSynthesis' in window)){
+        alert('Tu navegador no soporta SpeechSynthesis. Usa Chrome, Edge o Safari modernos.');
+        return;
+      }
+      const utterLetter = new SpeechSynthesisUtterance(letter);
+      const utterWord = new SpeechSynthesisUtterance(word);
+      utterLetter.lang = 'es-ES';
+      utterWord.lang = 'es-ES';
+      utterLetter.rate = parseFloat(rateInput.value);
+      utterWord.rate = parseFloat(rateInput.value);
+      utterLetter.volume = parseFloat(volumeInput.value);
+      utterWord.volume = parseFloat(volumeInput.value);
+      // Enfatiza visualmente
+      element.classList.add('pulse');
+      setTimeout(()=>element.classList.remove('pulse'),900);
+
+      // Primero la letra (con una pequeña pausa), luego la palabra
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterLetter);
+      utterLetter.onend = ()=>{
+        setTimeout(()=>speechSynthesis.speak(utterWord),120);
+      }
+    }
+
+    // Teclado: presiona la letra para reproducir
+    window.addEventListener('keydown', (e)=>{
+      const key = e.key.toUpperCase();
+      // Soporta Ñ
+      const match = letters.find(x => x.l === key);
+      if(match){
+        const button = [...grid.children].find(b => b.getAttribute('data-letter') === match.l);
+        if(button) speakLetter(match.l, match.w, button);
+      }
+    });
+
+    // Modo Auto: al activar, al hacer clic en una letra se reproduce la siguiente también (pequeño demo)
+    toggleAuto.addEventListener('click', ()=>{
+      autoMode = !autoMode;
+      toggleAuto.textContent = autoMode ? 'Modo: Auto' : 'Modo: Manual';
+    });
+
+    // Reproducir todo en secuencia
+    speakAllBtn.addEventListener('click', async ()=>{
+      for(const item of letters){
+        const btn = [...grid.children].find(b=>b.getAttribute('data-letter')===item.l);
+        speakLetter(item.l, item.w, btn);
+        // espera a que termine antes de continuar
+        await waitForSpeakFinish();
+        // pequeña pausa
+        await delay(350);
+      }
+    });
+
+    function waitForSpeakFinish(){
+      return new Promise(resolve => {
+        const cancelCheck = setInterval(()=>{
+          if(!speechSynthesis.speaking){
+            clearInterval(cancelCheck);
+            resolve();
+          }
+        },80);
+      });
+    }
+    function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+    // Accesibilidad: focus visual y roles
+    grid.querySelectorAll('.card').forEach(btn=>{
+      btn.setAttribute('role','button');
+      btn.setAttribute('tabindex','0');
+      btn.addEventListener('keypress', (e)=>{ if(e.key==='Enter' || e.key===' ') btn.click(); });
+    });
+
+    // Detecta voces del navegador y sugiere cambiar la voz (no obligatorio)
+    // Puedes ajustar la voz por defecto aquí si lo deseas.
+    // Ejemplo: seleccionar una voz de 'es' si existe
+    function setDefaultSpanishVoice(){
+      const voices = speechSynthesis.getVoices();
+      const v = voices.find(v=>v.lang.startsWith('es'));
+      if(v){
+        // Al crear utterances, la voz puede asignarse: utterLetter.voice = v; utterWord.voice = v;
+        // Por simplicidad usamos la configuración por defecto del navegador.
+      }
+    }
+    // Algunos navegadores cargan voces de forma asíncrona
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = setDefaultSpanishVoice;
+    }
+
+  </script>
+</body>
+</html>

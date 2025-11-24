@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Figuras y Colores - Ejemplos</title>
+  <style>
+    :root{
+      --bg:#f7f9fb;
+      --card:#ffffff;
+      --accent:#4f46e5;
+      --muted:#6b7280;
+    }
+    body{font-family:Inter, system-ui, Arial, sans-serif; margin:0; background:var(--bg); color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:1.4rem}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(12,14,20,0.06)}
+
+    /* CSS shapes */
+    .shapes{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+    .box{width:110px;height:110px;display:grid;place-items:center}
+    .square{background:linear-gradient(135deg,#fde68a,#fb923c);border-radius:8px}
+    .circle{background:linear-gradient(135deg,#93c5fd,#6366f1);border-radius:50%}
+    .pill{background:linear-gradient(90deg,#bbf7d0,#34d399);padding:12px 20px;border-radius:999px;color:#064e3b}
+    .triangle{width:0;height:0;border-left:55px solid transparent;border-right:55px solid transparent;border-bottom:110px solid #fda4af}
+
+    /* SVG preview */
+    .svg-preview{width:100%;height:180px}
+
+    /* Canvas */
+    #drawingCanvas{width:100%;height:320px;background:linear-gradient(180deg,#fff,#f3f4f6);border-radius:8px;display:block}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    label{font-size:0.85rem;color:var(--muted)}
+    input[type=color],select,input[type=number]{height:36px;border-radius:8px;border:1px solid #e6e7eb;padding:6px}
+    button{background:var(--accent);color:white;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .small{padding:6px 8px;font-size:0.9rem}
+
+    /* responsive */
+    @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="6" fill="#eef2ff"/><path d="M7 12h10M7 7h10M7 17h6" stroke="#4f46e5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <h1>Figuras y colores — Ejemplos listos para usar</h1>
+        <div style="color:var(--muted);font-size:0.9rem;margin-top:6px">HTML + CSS + SVG + Canvas interactivo</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: ejemplos estaticos -->
+      <div class="card">
+        <h2 style="margin-top:0">Formas con CSS</h2>
+        <p style="color:var(--muted);margin-top:6px">Ejemplos simples que puedes copiar y adaptar.</p>
+        <div class="shapes" style="margin-top:12px">
+          <div class="box square">Cuadrado</div>
+          <div class="box circle">Círculo</div>
+          <div class="box triangle" title="Triángulo"></div>
+          <div class="box" style="display:flex;align-items:center;justify-content:center;width:auto"><div class="pill">Píldora</div></div>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid #eef2ff">
+        <h3>SVG con degradado</h3>
+        <div style="margin-top:12px">
+          <svg class="svg-preview" viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0" stop-color="#ffb4b4"/>
+                <stop offset="1" stop-color="#ff7ab6"/>
+              </linearGradient>
+              <linearGradient id="g2" x1="0" x2="1">
+                <stop offset="0" stop-color="#93c5fd"/>
+                <stop offset="1" stop-color="#7c3aed"/>
+              </linearGradient>
+            </defs>
+            <rect x="10" y="10" rx="12" ry="12" width="120" height="100" fill="url(#g1)" />
+            <circle cx="220" cy="60" r="48" fill="url(#g2)" />
+            <text x="30" y="60" font-size="14" fill="#0f172a" opacity="0.55">SVG + gradientes</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- RIGHT: Canvas interactivo -->
+      <div class="card">
+        <h2 style="margin-top:0">Canvas interactivo</h2>
+        <p style="color:var(--muted);margin-top:6px">Dibuja formas, cambia color y tamaño. Usa los controles y haz clic en el lienzo.</p>
+
+        <div class="controls" style="margin-top:8px">
+          <div>
+            <label>Forma</label><br>
+            <select id="shapeSelect">
+              <option value="circle">Círculo</option>
+              <option value="square">Cuadrado</option>
+              <option value="triangle">Triángulo</option>
+            </select>
+          </div>
+
+          <div>
+            <label>Color</label><br>
+            <input type="color" id="colorPicker" value="#4f46e5">
+          </div>
+
+          <div>
+            <label>Tamaño</label><br>
+            <input type="number" id="sizeInput" min="8" max="200" value="40">
+          </div>
+
+          <div style="align-self:end">
+            <button id="clearBtn" class="small">Limpiar</button>
+          </div>
+        </div>
+
+        <canvas id="drawingCanvas"></canvas>
+        <p style="color:var(--muted);font-size:0.86rem;margin-top:8px">Haz clic en el lienzo para agregar la figura seleccionada.</p>
+      </div>
+    </div>
+
+    <footer style="text-align:center;margin-top:18px;color:var(--muted);font-size:0.9rem">Puedes copiar este archivo, modificar colores o añadir animaciones con CSS/JS.</footer>
+  </div>
+
+  <script>
+    // Ajuste de tamaño del canvas para corresponder al estilo CSS
+    const canvas = document.getElementById('drawingCanvas');
+    function fitCanvas(){
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      canvas.style.width = rect.width + 'px';
+      canvas.style.height = rect.height + 'px';
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      redraw();
+    }
+
+    canvas.style.height = '320px';
+    const ctx = canvas.getContext('2d');
+    let shapes = [];
+
+    function drawShape(ctx, shape){
+      ctx.save();
+      ctx.fillStyle = shape.color;
+      ctx.translate(shape.x, shape.y);
+      if(shape.type === 'circle'){
+        ctx.beginPath();
+        ctx.arc(0,0,shape.size/2,0,Math.PI*2);
+        ctx.fill();
+      } else if(shape.type === 'square'){
+        const s = shape.size; ctx.fillRect(-s/2,-s/2,s,s);
+      } else if(shape.type === 'triangle'){
+        const s = shape.size; ctx.beginPath(); ctx.moveTo(0,-s/2); ctx.lineTo(s/2,s/2); ctx.lineTo(-s/2,s/2); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function redraw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // draw background subtle grid
+      ctx.save();
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = '#ffffff00';
+      ctx.fillRect(0,0,w,h);
+      ctx.restore();
+
+      // draw each shape (note: positions are in CSS pixels because of setTransform)
+      shapes.forEach(s => drawShape(ctx,s));
+    }
+
+    window.addEventListener('resize', fitCanvas);
+    window.addEventListener('orientationchange', fitCanvas);
+
+    canvas.addEventListener('click', (e)=>{
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const type = document.getElementById('shapeSelect').value;
+      const color = document.getElementById('colorPicker').value;
+      const size = parseInt(document.getElementById('sizeInput').value,10) || 40;
+      shapes.push({type, color, size, x, y});
+      redraw();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', ()=>{ shapes = []; redraw(); });
+
+    // initial fit
+    fitCanvas();
+  </script>
+</body>
+</html>

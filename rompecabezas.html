@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rompecabezas — Ludoteca</title>
+<style>
+  /* ======= Estilos generales y fondo de estrellitas ======= */
+  :root{
+    --size: 320px; /* tamaño del panel del rompecabezas (cambia para ajustar) */
+    --n: 3;        /* dimensiones n x n (3 = 3x3) */
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background:#cce8ff;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    overflow-x:hidden;
+  }
+
+  /* Contenedor principal */
+  .wrapper{
+    width:100%;
+    max-width:900px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:20px;
+    align-items:start;
+  }
+
+  /* Panel izquierdo: tablero */
+  .panel{
+    background: rgba(255,255,255,0.9);
+    border-radius:12px;
+    padding:18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    position:relative;
+    z-index:2;
+  }
+  h1{margin:0 0 10px 0; font-size:20px; color:#1a3a96}
+  p.lead{margin:6px 0 12px; color:#234}
+
+  /* tablero del rompecabezas */
+  .board {
+    width:var(--size);
+    height:var(--size);
+    margin: 10px auto;
+    display:grid;
+    grid-template-columns: repeat(var(--n), 1fr);
+    grid-template-rows: repeat(var(--n), 1fr);
+    gap:6px;
+    position:relative;
+    perspective:600px;
+  }
+
+  .tile {
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(240,240,255,0.9));
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    color:#133;
+    font-size:20px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    cursor:pointer;
+    user-select:none;
+    transition: transform 300ms cubic-bezier(.2,.9,.3,1), box-shadow 200ms, opacity 200ms;
+    transform-origin:center;
+    overflow:hidden;
+    position:relative;
+  }
+
+  .tile img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    transform-origin:center;
+    pointer-events:none;
+  }
+
+  .tile:hover{
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+  }
+
+  .blank{
+    background:transparent;
+    box-shadow:none;
+    cursor:default;
+    opacity:0;
+  }
+
+  /* panel derecho: controles */
+  .controls{
+    background: rgba(255,255,255,0.95);
+    border-radius:12px;
+    padding:18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+    position:relative;
+    z-index:2;
+  }
+
+  .controls h2{margin:0 0 8px 0; font-size:18px; color:#1a3a96}
+  .row{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
+  button, .btn {
+    border:0;
+    padding:10px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    background:#4a78ff;
+    color:white;
+    font-weight:600;
+    transition: transform .18s ease, box-shadow .18s;
+    box-shadow: 0 6px 18px rgba(74,120,255,0.28);
+  }
+  button:hover{transform:translateY(-4px)}
+  .btn.secondary{
+    background:#25d366;
+    box-shadow: 0 6px 18px rgba(37,211,102,0.22);
+  }
+  .small{font-size:13px; color:#444}
+
+  .meta{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+    align-items:center;
+  }
+  .meta .box{
+    background:linear-gradient(180deg,#fff,#f5f8ff);
+    padding:10px 12px;
+    border-radius:8px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.06);
+    min-width:80px;
+    text-align:center;
+  }
+  .meta .big{font-size:18px; font-weight:800; color:#113}
+
+  input[type="file"]{display:block; margin-top:8px}
+
+  /* ======= Estrellitas (fondo) ======= */
+  .estrellas{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+  .estrella{
+    position:absolute;
+    width:6px;
+    height:6px;
+    background:white;
+    border-radius:50%;
+    opacity:0.5;
+    transform:scale(1);
+    animation: brillar 2s infinite alternate;
+    filter:drop-shadow(0 0 4px rgba(255,255,255,0.6));
+  }
+  @keyframes brillar{
+    from{ opacity:0.15; transform:scale(0.9) }
+    to{ opacity:1; transform:scale(1.6) }
+  }
+
+  /* ======= Confetti simple (celebración) ======= */
+  .confetti {
+    position:fixed;
+    left:0; right:0; top:0;
+    height:0;
+    pointer-events:none;
+    z-index:9999;
+  }
+  .confetti .piece{
+    width:10px; height:14px;
+    position:absolute;
+    opacity:0.95;
+    transform-origin:center;
+    animation: confettiFall 1500ms linear forwards;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(90vh) rotate(360deg) translateX(40px); opacity:0 }
+  }
+
+  /* ======= Responsivo ======= */
+  @media (max-width:880px){
+    .wrapper{ grid-template-columns: 1fr; }
+    .controls{ order:2 }
+    .panel{ order:1 }
+    .board{ margin: 18px auto 8px; }
+  }
+
+  /* Pequeña guía */
+  .help{ font-size:13px; color:#456; margin-top:8px }
+</style>
+</head>
+<body>
+  <!-- fondo de estrellitas -->
+  <div class="estrellas" aria-hidden="true"></div>
+
+  <div class="wrapper" role="main">
+    <div class="panel" aria-labelledby="titulo">
+      <h1 id="titulo">Rompecabezas — 3 x 3 (Deslizante)</h1>
+      <p class="lead">Sube una imagen o usa la imagen por defecto. Haz clic en una pieza adyacente al hueco para moverla. ¡Resuelve el rompecabezas!</p>
+
+      <div class="board" id="board" aria-label="Tablero del rompecabezas"></div>
+
+      <p class="help">Consejo: Primero pulsa "Mezclar" y luego intenta resolver. También puedes cambiar la dimensión modificando <code>--n</code> en el CSS si quieres más piezas.</p>
+    </div>
+
+    <aside class="controls" aria-labelledby="controles">
+      <h2 id="controles">Controles</h2>
+
+      <div>
+        <label class="small">Cargar imagen (opcional):</label>
+        <input id="imgInput" type="file" accept="image/*" aria-label="Subir imagen para rompecabezas">
+      </div>
+
+      <div class="row">
+        <button id="shuffleBtn" class="btn">🔀 Mezclar</button>
+        <button id="solveBtn" class="btn secondary">✅ Resolver</button>
+      </div>
+
+      <div class="meta">
+        <div class="box">
+          <div class="small">Movimientos</div>
+          <div id="moves" class="big">0</div>
+        </div>
+        <div class="box">
+          <div class="small">Tiempo</div>
+          <div id="time" class="big">00:00</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <button id="resetBtn" class="btn">🔁 Reiniciar</button>
+        <button id="fullscreenBtn" class="btn" title="Pantalla completa">⛶</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <label class="small">Tamaño del tablero:</label>
+        <select id="sizeSelect" class="small" aria-label="Seleccionar tamaño">
+          <option value="3">3 x 3 (fácil)</option>
+          <option value="4">4 x 4 (medio)</option>
+          <option value="5">5 x 5 (difícil)</option>
+        </select>
+      </div>
+    </aside>
+  </div>
+
+  <!-- contenedor confetti -->
+  <div class="confetti" id="confetti"></div>
+
+<script>
+/* ======= Config y estado ======= */
+let n = 3; // dimension inicial
+const boardEl = document.getElementById('board');
+const movesEl = document.getElementById('moves');
+const timeEl = document.getElementById('time');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const solveBtn = document.getElementById('solveBtn');
+const resetBtn = document.getElementById('resetBtn');
+const sizeSelect = document.getElementById('sizeSelect');
+const imgInput = document.getElementById('imgInput');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const confettiEl = document.getElementById('confetti');
+
+let board = []; // array con posiciones
+let blankIndex = -1;
+let moves = 0;
+let timer = null;
+let startTime = null;
+let imgSrc = null; // si el usuario sube imagen
+let tileSizePx = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--size')) || 320;
+
+/* ======= Inicializar tablero y UI ======= */
+function initBoard(){
+  boardEl.style.setProperty('--n', n);
+  boardEl.style.gridTemplateColumns = `repeat(${n},1fr)`;
+  boardEl.style.gridTemplateRows = `repeat(${n},1fr)`;
+  tileSizePx = Math.min(420, Math.max(260, n*100));
+  document.documentElement.style.setProperty('--size', tileSizePx + 'px');
+
+  // crear estado resuelto
+  board = Array.from({length: n*n}, (_,i)=>i);
+  blankIndex = board.length - 1;
+  moves = 0;
+  movesEl.textContent = moves;
+  stopTimer();
+  timeEl.textContent = '00:00';
+  render();
+}
+
+/* ======= Renderizar piezas ======= */
+function render(){
+  boardEl.innerHTML = '';
+  const total = n*n;
+  for(let i=0;i<total;i++){
+    const val = board[i];
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    if(val === total-1){ tile.classList.add('blank'); }
+    // crear imagen por pieza si hay fuente de imagen
+    if(imgSrc){
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      // usar background-position con transform para mostrar la porción correcta
+      img.style.objectPosition = `${(val % n) * (100/(n-1))}% ${(Math.floor(val/n)) * (100/(n-1))}%`;
+      tile.appendChild(img);
+    } else {
+      tile.textContent = val === total-1 ? '' : (val+1);
+    }
+
+    // data-pos para comparar
+    tile.dataset.index = i;
+    tile.dataset.value = val;
+
+    // evento click
+    tile.addEventListener('click', ()=> tryMove(i));
+
+    boardEl.appendChild(tile);
+  }
+}
+
+/* ======= Movimiento válido y swap ======= */
+function indexToRowCol(idx){
+  return {r: Math.floor(idx/n), c: idx % n};
+}
+function areAdjacent(a,b){
+  const A = indexToRowCol(a);
+  const B = indexToRowCol(b);
+  const dr = Math.abs(A.r - B.r), dc = Math.abs(A.c - B.c);
+  return (dr + dc) === 1;
+}
+
+function tryMove(i){
+  if(i === blankIndex) return;
+  if(!areAdjacent(i, blankIndex)) return;
+  // iniciar timer si no iniciado
+  if(!timer){ startTimer(); }
+  // swap
+  [board[i], board[blankIndex]] = [board[blankIndex], board[i]];
+  blankIndex = i;
+  moves++;
+  movesEl.textContent = moves;
+  render();
+  checkWin();
+}
+
+/* ======= Shuffle asegurando solvable ======= 
+   En lugar de randomizar permutación y calcular inversions,
+   hacemos X movimientos desde estado resuelto moviendo en forma aleatoria:
+*/
+function shuffle(steps = 100){
+  // reiniciar a resuelto
+  board = Array.from({length: n*n}, (_,i)=>i);
+  blankIndex = board.length - 1;
+  const dirs = [-1,1,-n,n]; // left right up down (cuidado con limites)
+  let last = -1;
+  for(let s=0;s<steps;s++){
+    const adj = [];
+    for(let d of dirs){
+      const ni = blankIndex + d;
+      if(ni < 0 || ni >= board.length) continue;
+      if(areAdjacent(ni, blankIndex)) {
+        // evitar retroceso
+        if(ni === last) continue;
+        adj.push(ni);
+      }
+    }
+    if(adj.length === 0) continue;
+    const pick = adj[Math.floor(Math.random()*adj.length)];
+    [board[pick], board[blankIndex]] = [board[blankIndex], board[pick]];
+    last = blankIndex;
+    blankIndex = pick;
+  }
+  moves = 0;
+  movesEl.textContent = moves;
+  startTimer();
+  render();
+}
+
+/* ======= Win check ======= */
+function checkWin(){
+  const solved = board.every((v,i)=> v === i);
+  if(solved){
+    stopTimer();
+    celebrate();
+  }
+}
+
+/* ======= Timer ======= */
+function formatTime(ms){
+  const s = Math.floor(ms/1000);
+  const mm = String(Math.floor(s/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return `${mm}:${ss}`;
+}
+function startTimer(){
+  if(timer) return;
+  startTime = Date.now();
+  timer = setInterval(()=>{
+    const elapsed = Date.now() - startTime;
+    timeEl.textContent = formatTime(elapsed);
+  }, 500);
+}
+function stopTimer(){
+  if(timer){ clearInterval(timer); timer = null; }
+}
+
+/* ======= Eventos UI ======= */
+shuffleBtn.addEventListener('click', ()=> shuffle( n*n*40 ));
+resetBtn.addEventListener('click', ()=> initBoard());
+solveBtn.addEventListener('click', ()=> {
+  // animación simple: volver al estado resuelto
+  board = Array.from({length: n*n}, (_,i)=>i);
+  blankIndex = board.length - 1;
+  moves = 0; movesEl.textContent = moves;
+  stopTimer();
+  timeEl.textContent = '00:00';
+  render();
+  celebrate();
+});
+
+sizeSelect.addEventListener('change', (e)=>{
+  n = parseInt(e.target.value,10);
+  document.documentElement.style.setProperty('--n', n);
+  initBoard();
+});
+
+imgInput.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    imgSrc = ev.target.result;
+    render();
+  };
+  reader.readAsDataURL(f);
+});
+
+/* ======= Fullscreen toggle ======= */
+fullscreenBtn.addEventListener('click', ()=>{
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+/* ======= Celebración: confetti simple ======= */
+function celebrate(){
+  // crear confetti pieces
+  for(let i=0;i<40;i++){
+    const p = document.createElement('div');
+    p.className = 'piece';
+    p.style.left = Math.random()*100 + '%';
+    p.style.background = `hsl(${Math.random()*360}deg,70%,55%)`;
+    p.style.top = '-20px';
+    p.style.transform = `rotate(${Math.random()*360}deg)`;
+    p.style.animationDelay = (Math.random()*300) + 'ms';
+    p.style.animationDuration = (1200 + Math.random()*900) + 'ms';
+    confettiEl.appendChild(p);
+    // limpiar después de animación
+    setTimeout(()=> p.remove(), 2200);
+  }
+
+  // además un pequeño popup
+  const toast = document.createElement('div');
+  toast.textContent = '¡Felicidades! Rompecabezas resuelto 🎉';
+  toast.style.position='fixed';
+  toast.style.left='50%';
+  toast.style.top='18%';
+  toast.style.transform='translateX(-50%)';
+  toast.style.background='#fffb';
+  toast.style.padding='12px 18px';
+  toast.style.borderRadius='12px';
+  toast.style.backdropFilter='blur(6px)';
+  toast.style.boxShadow='0 8px 30px rgba(0,0,0,0.18)';
+  toast.style.zIndex=9999;
+  document.body.appendChild(toast);
+  setTimeout(()=> toast.remove(), 3000);
+}
+
+/* ======= Generar estrellas en el fondo ======= */
+function generateStars(count=45){
+  const root = document.querySelector('.estrellas');
+  root.innerHTML = '';
+  for(let i=0;i<count;i++){
+    const s = document.createElement('div');
+    s.className = 'estrella';
+    s.style.left = Math.random()*100 + '%';
+    s.style.top = Math.random()*100 + '%';
+    s.style.width = (Math.random()*6 + 3) + 'px';
+    s.style.height = s.style.width;
+    s.style.animationDuration = (1.4 + Math.random()*2.2) + 's';
+    s.style.animationDelay = (Math.random()*2) + 's';
+    root.appendChild(s);
+  }
+}
+
+/* ======= Teclas para mover (flechas) ======= */
+window.addEventListener('keydown', (e)=>{
+  const total = n*n;
+  const idx = blankIndex;
+  const {r,c} = {r: Math.floor(idx/n), c: idx % n};
+  let target = null;
+  if(e.key === 'ArrowUp') target = idx + n;      // blank moves up -> tile below moves up into blank
+  if(e.key === 'ArrowDown') target = idx - n;
+  if(e.key === 'ArrowLeft') target = idx + 1;
+  if(e.key === 'ArrowRight') target = idx - 1;
+  if(target !== null && target>=0 && target<total && areAdjacent(target, idx)){
+    tryMove(target);
+  }
+});
+
+/* ======= Inicialización final ======= */
+generateStars(55);
+initBoard();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talleres Infantiles</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #ffe4f0, #ffe9ff, #e0f4ff);
+      background-size: 300% 300%;
+      animation: fondoAnimado 12s ease infinite;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* ---- FONDO ANIMADO ---- */
+    @keyframes fondoAnimado {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      background: #ff7ac2;
+      padding: 20px;
+      text-align: center;
+      color: white;
+      font-size: 28px;
+      font-weight: bold;
+      z-index: 10;
+      position: relative;
+    }
+
+    .contenedor {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+      position: relative;
+      z-index: 5;
+    }
+
+    /* ---- TARJETAS DE TALLER CON SCROLL ANIMATION ---- */
+    .taller {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      opacity: 0;
+      transform: translateY(40px);
+      transition: all 1s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .taller.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .taller h2 {
+      color: #ff5ca8;
+      margin-top: 0;
+    }
+
+    /* ---- EFECTO DE BURBUJAS ---- */
+    .burbujas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .burbuja {
+      position: absolute;
+      bottom: -100px;
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      animation: subir 10s linear infinite;
+    }
+
+    @keyframes subir {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-1200px) scale(1.5); opacity: 0; }
+    }
+
+    footer {
+      background: #ff7ac2;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      margin-top: 30px;
+      position: relative;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    Talleres Artísticos para Niños
+  </header>
+
+  <!-- BURBUJAS -->
+  <div class="burbujas">
+    <!-- Se crean 20 burbujas -->
+    <script>
+      for(let i=0; i<20; i++){
+        let b = document.createElement("span");
+        b.className = "burbuja";
+        let size = Math.random() * 60 + 20;
+        b.style.width = size + "px";
+        b.style.height = size + "px";
+        b.style.left = Math.random() * 100 + "%";
+        b.style.animationDuration = (Math.random() * 6 + 6) + "s";
+        b.style.opacity = Math.random();
+        document.querySelector(".burbujas").appendChild(b);
+      }
+    </script>
+  </div>
+
+  <div class="contenedor">
+
+    <div class="taller">
+      <h2>🎨 Taller de Pintura</h2>
+      <p>En este taller los niños aprenderán técnicas básicas de pintura con témpera, acuarela y acrílicos.</p>
+    </div>
+
+    <div class="taller">
+      <h2>🎤 Taller de Canto</h2>
+      <p>Los participantes desarrollarán habilidades vocales, respiración, ritmo y entonación.</p>
+    </div>
+
+    <div class="taller">
+      <h2>🧱 Modelado con Plastilina</h2>
+      <p>Este taller ayuda a mejorar la motricidad fina usando plastilina para crear figuras divertidas.</p>
+    </div>
+
+    <div class="taller">
+      <h2>🏺 Modelado con Arcilla</h2>
+      <p>Aprenderán técnicas básicas de escultura con arcilla creando vasijas y figuras.</p>
+    </div>
+
+    <div class="taller">
+      <h2>🎭 Taller de Teatro</h2>
+      <p>Los niños desarrollarán expresión corporal, improvisación y actuación mediante juegos escénicos.</p>
+    </div>
+
+  </div>
+
+  <footer>
+    © 2025 Talleres Infantiles - Todos los derechos reservados
+  </footer>
+
+  <!-- SCRIPT SCROLL ANIMATION -->
+  <script>
+    const elementos = document.querySelectorAll(".taller");
+
+    function mostrarAlHacerScroll() {
+      elementos.forEach(el => {
+        let distancia = el.getBoundingClientRect().top;
+        if (distancia < window.innerHeight - 100) {
+          el.classList.add("visible");
+        }
+      });
+    }
+
+    window.addEventListener("scroll", mostrarAlHacerScroll);
+    mostrarAlHacerScroll();
+  </script>
+
+</body>
+</html>
